@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 interface AdminLoginProps {
   onLogin: () => void;
@@ -17,22 +19,30 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
     password: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (credentials.username === "admin" && credentials.password === "123456") {
+  const loginMutation = useMutation({
+    mutationFn: async (data: typeof credentials) => {
+      const res = await apiRequest('POST', '/api/admin/login', data);
+      return await res.json();
+    },
+    onSuccess: () => {
       toast({
         title: "로그인 성공",
         description: "관리자 페이지에 접속합니다.",
       });
       onLogin();
-    } else {
+    },
+    onError: () => {
       toast({
         variant: "destructive",
         title: "로그인 실패",
         description: "아이디 또는 비밀번호가 잘못되었습니다.",
       });
-    }
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    loginMutation.mutate(credentials);
   };
 
   return (
@@ -80,8 +90,14 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
               </div>
             </div>
 
-            <Button type="submit" className="w-full" size="lg" data-testid="button-admin-login">
-              로그인
+            <Button 
+              type="submit" 
+              className="w-full" 
+              size="lg" 
+              data-testid="button-admin-login"
+              disabled={loginMutation.isPending}
+            >
+              {loginMutation.isPending ? "로그인 중..." : "로그인"}
             </Button>
           </form>
         </CardContent>

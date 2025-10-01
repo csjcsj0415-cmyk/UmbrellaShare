@@ -3,6 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LogOut, Umbrella, Megaphone } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { Rental, Advertiser } from "@shared/schema";
 import {
   Table,
   TableBody,
@@ -19,29 +21,15 @@ interface AdminDashboardProps {
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState("rentals");
 
-  // todo: remove mock functionality - replace with real data from API
-  const mockRentals = [
-    {
-      id: 1,
-      rentalDate: "2024-10-15",
-      returnDate: "2024-10-20",
-      name: "김철수",
-      email: "kim@kookmin.ac.kr",
-      department: "컴퓨터공학과",
-      studentId: "20230001",
-      phone: "010-1234-5678",
-    },
-  ];
+  const { data: rentals = [], isLoading: rentalsLoading } = useQuery<Rental[]>({
+    queryKey: ['/api/rentals'],
+    refetchInterval: 5000,
+  });
 
-  const mockAdvertisers = [
-    {
-      id: 1,
-      companyName: "테크스타트업",
-      representative: "이영희",
-      phone: "02-1234-5678",
-      email: "contact@techstartup.com",
-    },
-  ];
+  const { data: advertisers = [], isLoading: advertisersLoading } = useQuery<Advertiser[]>({
+    queryKey: ['/api/advertisers'],
+    refetchInterval: 5000,
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -79,46 +67,52 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <CardHeader>
                 <CardTitle>우산 대여 신청 목록</CardTitle>
                 <CardDescription>
-                  제출된 우산 대여 신청을 확인하세요
+                  제출된 우산 대여 신청을 확인하세요 (총 {rentals.length}건)
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>대여날짜</TableHead>
-                        <TableHead>반납날짜</TableHead>
-                        <TableHead>이름</TableHead>
-                        <TableHead>이메일</TableHead>
-                        <TableHead>학과</TableHead>
-                        <TableHead>학번</TableHead>
-                        <TableHead>전화번호</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockRentals.length === 0 ? (
+                {rentalsLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    불러오는 중...
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
                         <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            아직 신청 내역이 없습니다
-                          </TableCell>
+                          <TableHead>대여날짜</TableHead>
+                          <TableHead>반납날짜</TableHead>
+                          <TableHead>이름</TableHead>
+                          <TableHead>이메일</TableHead>
+                          <TableHead>학과</TableHead>
+                          <TableHead>학번</TableHead>
+                          <TableHead>전화번호</TableHead>
                         </TableRow>
-                      ) : (
-                        mockRentals.map((rental) => (
-                          <TableRow key={rental.id} data-testid={`row-rental-${rental.id}`}>
-                            <TableCell>{rental.rentalDate}</TableCell>
-                            <TableCell>{rental.returnDate}</TableCell>
-                            <TableCell>{rental.name}</TableCell>
-                            <TableCell>{rental.email}</TableCell>
-                            <TableCell>{rental.department}</TableCell>
-                            <TableCell>{rental.studentId}</TableCell>
-                            <TableCell>{rental.phone}</TableCell>
+                      </TableHeader>
+                      <TableBody>
+                        {rentals.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                              아직 신청 내역이 없습니다
+                            </TableCell>
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
+                        ) : (
+                          rentals.map((rental) => (
+                            <TableRow key={rental.id} data-testid={`row-rental-${rental.id}`}>
+                              <TableCell>{rental.rentalDate}</TableCell>
+                              <TableCell>{rental.returnDate}</TableCell>
+                              <TableCell>{rental.name}</TableCell>
+                              <TableCell>{rental.email}</TableCell>
+                              <TableCell>{rental.department}</TableCell>
+                              <TableCell>{rental.studentId}</TableCell>
+                              <TableCell>{rental.phone}</TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -128,40 +122,46 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <CardHeader>
                 <CardTitle>광고주 신청 목록</CardTitle>
                 <CardDescription>
-                  제출된 광고주 신청을 확인하세요
+                  제출된 광고주 신청을 확인하세요 (총 {advertisers.length}건)
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>기업명</TableHead>
-                        <TableHead>대표자명</TableHead>
-                        <TableHead>전화번호</TableHead>
-                        <TableHead>이메일</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockAdvertisers.length === 0 ? (
+                {advertisersLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    불러오는 중...
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                            아직 신청 내역이 없습니다
-                          </TableCell>
+                          <TableHead>기업명</TableHead>
+                          <TableHead>대표자명</TableHead>
+                          <TableHead>전화번호</TableHead>
+                          <TableHead>이메일</TableHead>
                         </TableRow>
-                      ) : (
-                        mockAdvertisers.map((advertiser) => (
-                          <TableRow key={advertiser.id} data-testid={`row-advertiser-${advertiser.id}`}>
-                            <TableCell>{advertiser.companyName}</TableCell>
-                            <TableCell>{advertiser.representative}</TableCell>
-                            <TableCell>{advertiser.phone}</TableCell>
-                            <TableCell>{advertiser.email}</TableCell>
+                      </TableHeader>
+                      <TableBody>
+                        {advertisers.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                              아직 신청 내역이 없습니다
+                            </TableCell>
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
+                        ) : (
+                          advertisers.map((advertiser) => (
+                            <TableRow key={advertiser.id} data-testid={`row-advertiser-${advertiser.id}`}>
+                              <TableCell>{advertiser.companyName}</TableCell>
+                              <TableCell>{advertiser.representative}</TableCell>
+                              <TableCell>{advertiser.phone}</TableCell>
+                              <TableCell>{advertiser.email}</TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

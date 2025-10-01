@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function RentalForm() {
   const { toast } = useToast();
@@ -18,24 +20,39 @@ export default function RentalForm() {
     phone: "",
   });
 
+  const rentalMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      const res = await apiRequest('POST', '/api/rentals', data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "신청이 완료되었습니다!",
+        description: "우산 대여 신청이 성공적으로 접수되었습니다.",
+      });
+      
+      setFormData({
+        rentalDate: "",
+        returnDate: "",
+        name: "",
+        email: "",
+        department: "",
+        studentId: "",
+        phone: "",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "신청 실패",
+        description: error.message || "신청 중 오류가 발생했습니다.",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Rental form submitted:", formData);
-    
-    toast({
-      title: "신청이 완료되었습니다!",
-      description: "우산 대여 신청이 성공적으로 접수되었습니다.",
-    });
-    
-    setFormData({
-      rentalDate: "",
-      returnDate: "",
-      name: "",
-      email: "",
-      department: "",
-      studentId: "",
-      phone: "",
-    });
+    rentalMutation.mutate(formData);
   };
 
   const handleChange = (field: string, value: string) => {
@@ -159,8 +176,14 @@ export default function RentalForm() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full" size="lg" data-testid="button-submit-rental">
-                  대여 신청하기
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  size="lg" 
+                  data-testid="button-submit-rental"
+                  disabled={rentalMutation.isPending}
+                >
+                  {rentalMutation.isPending ? "제출 중..." : "대여 신청하기"}
                 </Button>
               </form>
             </CardContent>

@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Megaphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import advertiserImage from "@assets/generated_images/Umbrella_with_advertising_example_8e3d85bb.png";
 
 export default function AdvertiserSection() {
@@ -16,21 +18,36 @@ export default function AdvertiserSection() {
     email: "",
   });
 
+  const advertiserMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      const res = await apiRequest('POST', '/api/advertisers', data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "광고 신청이 완료되었습니다!",
+        description: "담당자가 곧 연락드리겠습니다.",
+      });
+      
+      setFormData({
+        companyName: "",
+        representative: "",
+        phone: "",
+        email: "",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "신청 실패",
+        description: error.message || "신청 중 오류가 발생했습니다.",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Advertiser form submitted:", formData);
-    
-    toast({
-      title: "광고 신청이 완료되었습니다!",
-      description: "담당자가 곧 연락드리겠습니다.",
-    });
-    
-    setFormData({
-      companyName: "",
-      representative: "",
-      phone: "",
-      email: "",
-    });
+    advertiserMutation.mutate(formData);
   };
 
   const handleChange = (field: string, value: string) => {
@@ -116,8 +133,14 @@ export default function AdvertiserSection() {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full" size="lg" data-testid="button-submit-advertiser">
-                    광고 신청하기
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    size="lg" 
+                    data-testid="button-submit-advertiser"
+                    disabled={advertiserMutation.isPending}
+                  >
+                    {advertiserMutation.isPending ? "제출 중..." : "광고 신청하기"}
                   </Button>
                 </form>
               </CardContent>
